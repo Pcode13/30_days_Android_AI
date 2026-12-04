@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "390415894323",
+    "project_id": "com-android-day1llm-a9534",
+    "storage_bucket": "com-android-day1llm-a9534.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:390415894323:android:c3fe2b51572776fda1a046",
+        "android_client_info": {
+          "package_name": "com.android.day1_llm"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNdZl5mCV1mvNXOu_cRhMsyS4tMu6JQuY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

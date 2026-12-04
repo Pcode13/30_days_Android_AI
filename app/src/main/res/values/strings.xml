@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Day1_LLM</string>
+    <string name="action_send">Send</string>
+    <string name="action_go">Go</string>
+    <string name="baking_title">Gemini AI Prompt</string>
+    <string name="label_prompt">Prompt</string>
+    <string name="prompt_placeholder">Enter your prompt</string>
+    <string name="results_placeholder">(Results will appear here)</string>
+    <string name="action_view_modal">View Modal</string>
+    <string name="modal_title">Response Modal</string>
+    <string name="action_close">Close</string>
+</resources>
