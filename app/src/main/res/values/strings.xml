@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Day1_LLM</string>
     <string name="action_send">Send</string>
+    <string name="action_cancel">Cancel</string>
     <string name="action_go">Go</string>
     <string name="baking_title">Gemini AI Prompt</string>
     <string name="label_prompt">Prompt</string>

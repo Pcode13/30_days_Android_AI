@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.util.Locale
 
 @Composable
 fun BakingScreen(
@@ -39,6 +41,8 @@ fun BakingScreen(
     var prompt by rememberSaveable { mutableStateOf("") }
     val uiState by bakingViewModel.uiState.collectAsState()
     var showModal by rememberSaveable { mutableStateOf(false) }
+
+    val isStreaming = uiState is UiState.Loading
 
     LaunchedEffect(uiState) {
         if (uiState is UiState.Success) {
@@ -72,17 +76,29 @@ fun BakingScreen(
                         .weight(1f)
                         .padding(end = 8.dp),
                     maxLines = 3,
+                    enabled = !isStreaming,
                 )
 
-                Button(
-                    onClick = {
-                        if (prompt.isNotBlank()) {
-                            bakingViewModel.sendPrompt(prompt)
-                        }
-                    },
-                    enabled = prompt.isNotBlank() && (uiState !is UiState.Loading),
-                ) {
-                    Text(text = stringResource(R.string.action_send))
+                if (isStreaming) {
+                    Button(
+                        onClick = { bakingViewModel.cancelGeneration() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error
+                        ),
+                    ) {
+                        Text(text = stringResource(R.string.action_cancel))
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            if (prompt.isNotBlank()) {
+                                bakingViewModel.sendPrompt(prompt)
+                            }
+                        },
+                        enabled = prompt.isNotBlank(),
+                    ) {
+                        Text(text = stringResource(R.string.action_send))
+                    }
                 }
             }
 
@@ -92,7 +108,7 @@ fun BakingScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.Start,
             ) {
                 when (val state = uiState) {
                     is UiState.Initial -> {
@@ -105,9 +121,37 @@ fun BakingScreen(
                     }
 
                     is UiState.Loading -> {
-                        CircularProgressIndicator(
-                            modifier = Modifier.padding(top = 32.dp),
-                        )
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            if (state.tokenCount > 0) {
+                                Text(
+                                    text = "(${state.tokenCount} tokens)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                )
+                            }
+                            if (state.reply.isNotEmpty()) {
+                                Text(
+                                    text = state.reply,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                )
+                            }
+
+                            val ttftText = state.ttftMs?.let { "$it ms" } ?: "Waiting..."
+                            val totalSec = String.format(Locale.US, "%.2f", state.totalMs / 1000.0)
+                            Text(
+                                text = "TTFT: $ttftText · Total: $totalSec s",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+
+                            CircularProgressIndicator(
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
                     }
 
                     is UiState.Success -> {
@@ -118,23 +162,43 @@ fun BakingScreen(
                             ) {
                                 Text(text = stringResource(R.string.action_view_modal))
                             }
-                            Text(
-                                text = "(${state.tokenCount} tokens)",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(bottom = 8.dp),
-                            )
+                            if (state.tokenCount > 0) {
+                                Text(
+                                    text = "(${state.tokenCount} tokens)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                )
+                            }
                             Text(
                                 text = state.reply,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(bottom = 8.dp),
                             )
+
+                            val totalSec = String.format(Locale.US, "%.2f", state.totalMs / 1000.0)
+                            Text(
+                                text = "TTFT: ${state.ttftMs} ms · Total: $totalSec s",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+
+                            if (state.cancelled) {
+                                Text(
+                                    text = "Generation cancelled",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
                         }
                     }
 
                     is UiState.Error -> {
                         Text(
-                            text = state.errorMessage,
+                            text = state.message,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.fillMaxWidth(),
@@ -160,16 +224,25 @@ fun BakingScreen(
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
                     ) {
-                        Text(
-                            text = "(${successState.tokenCount} tokens)",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
+                        if (successState.tokenCount > 0) {
+                            Text(
+                                text = "(${successState.tokenCount} tokens)",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                        }
                         Text(
                             text = successState.reply,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                        val totalSec = String.format(Locale.US, "%.2f", successState.totalMs / 1000.0)
+                        Text(
+                            text = "TTFT: ${successState.ttftMs} ms · Total: $totalSec s",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.tertiary
                         )
                     }
                 },
