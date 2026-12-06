@@ -1,6 +1,9 @@
 package com.android.day1_llm
 
 import android.content.Intent
+import android.graphics.Bitmap
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +23,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,19 +32,28 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FileOutputStream
 
 @Composable
 fun RoastScreen(
@@ -48,6 +61,7 @@ fun RoastScreen(
     viewModel: RoastViewModel = viewModel(),
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
 
     var codeInput by rememberSaveable {
@@ -71,13 +85,13 @@ fun RoastScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = "🔥 Roast Reviewer",
+                text = "🔥 Roast My Code",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
             )
 
             Text(
-                text = "Select Prompting Style:",
+                text = "Select Persona Style:",
                 style = MaterialTheme.typography.titleMedium,
             )
 
@@ -85,27 +99,27 @@ fun RoastScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Style.entries.forEach { style ->
-                    FilterChip(
-                        selected = selectedStyle == style,
-                        onClick = { selectedStyle = style },
-                        label = {
-                            Text(
-                                when (style) {
-                                    Style.PLAIN -> "Plain"
-                                    Style.PERSONA -> "Persona"
-                                    Style.EXAMPLES -> "Few-Shot"
-                                }
-                            )
-                        },
-                    )
-                }
+                FilterChip(
+                    selected = selectedStyle == Style.PLAIN,
+                    onClick = { selectedStyle = Style.PLAIN },
+                    label = { Text("Plain") },
+                )
+                FilterChip(
+                    selected = selectedStyle == Style.PERSONA,
+                    onClick = { selectedStyle = Style.PERSONA },
+                    label = { Text("Persona") },
+                )
+                FilterChip(
+                    selected = selectedStyle == Style.EXAMPLES,
+                    onClick = { selectedStyle = Style.EXAMPLES },
+                    label = { Text("Persona + examples") },
+                )
             }
 
             OutlinedTextField(
                 value = codeInput,
                 onValueChange = { codeInput = it },
-                label = { Text("Paste Code to Roast") },
+                label = { Text("Paste your Kotlin code here") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp),
@@ -121,54 +135,44 @@ fun RoastScreen(
                         viewModel.roastCode(codeInput, selectedStyle)
                     }
                 },
-                enabled = (codeInput.isNotBlank()) && (uiState !is RoastUiState.Loading),
+                enabled = (codeInput.isNotBlank()) && (uiState !is RoastUiState.Streaming),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = if (uiState is RoastUiState.Loading) "Roasting..." else "Get Roasted 🔥"
+                    text = if (uiState is RoastUiState.Streaming) "Roasting..." else "Roast me 🔥"
                 )
             }
 
             when (val state = uiState) {
                 is RoastUiState.Initial -> {}
 
-                is RoastUiState.Loading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 32.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
+                is RoastUiState.Streaming -> {
+                    val parsed = state.parsed
+                    if (parsed.rawText.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    } else {
+                        RoastCardContainer(
+                            parsed = parsed,
+                            context = context,
+                            coroutineScope = coroutineScope,
+                            isStreaming = true,
+                        )
                     }
                 }
 
                 is RoastUiState.Success -> {
-                    RoastCard(
-                        result = state.result,
-                        onShare = {
-                            val shareText = """
-                                🔥 Code Roast 🔥
-                                
-                                👨‍💻 Code:
-                                ${state.result.code}
-                                
-                                🌶️ Roast:
-                                ${state.result.roast}
-                                
-                                🛠️ Fix:
-                                ${state.result.fix}
-                                
-                                📊 Score: ${state.result.score}
-                            """.trimIndent()
-
-                            val sendIntent = Intent().apply {
-                                action = Intent.ACTION_SEND
-                                putExtra(Intent.EXTRA_TEXT, shareText)
-                                type = "text/plain"
-                            }
-                            context.startActivity(Intent.createChooser(sendIntent, "Share Roast Card"))
-                        },
+                    RoastCardContainer(
+                        parsed = state.parsed,
+                        context = context,
+                        coroutineScope = coroutineScope,
+                        isStreaming = false,
                     )
                 }
 
@@ -177,6 +181,7 @@ fun RoastScreen(
                         text = "Error: ${state.message}",
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
@@ -185,102 +190,170 @@ fun RoastScreen(
 }
 
 @Composable
+fun RoastCardContainer(
+    parsed: ParsedRoast,
+    context: android.content.Context,
+    coroutineScope: kotlinx.coroutines.CoroutineScope,
+    isStreaming: Boolean,
+) {
+    val graphicsLayer = rememberGraphicsLayer()
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RoastCard(
+            parsed = parsed,
+            graphicsLayer = graphicsLayer,
+        )
+
+        OutlinedButton(
+            onClick = {
+                coroutineScope.launch {
+                    try {
+                        val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
+                        val imagesDir = File(context.cacheDir, "images").apply { mkdirs() }
+                        val imageFile = File(imagesDir, "roast_card.png")
+                        FileOutputStream(imageFile).use { out ->
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                        }
+                        val contentUri = FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            imageFile
+                        )
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, contentUri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, "Share Roast Card"))
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+            },
+            enabled = !isStreaming,
+            modifier = Modifier.align(Alignment.End),
+        ) {
+            Text("Share Card 🚀")
+        }
+    }
+}
+
+@Composable
 fun RoastCard(
-    result: RoastCardResult,
-    onShare: () -> Unit,
+    parsed: ParsedRoast,
+    graphicsLayer: androidx.compose.ui.graphics.layer.GraphicsLayer,
     modifier: Modifier = Modifier,
 ) {
+    val animatedScore by animateIntAsState(
+        targetValue = parsed.score ?: 0,
+        animationSpec = tween(durationMillis = 1000),
+        label = "scoreAnimation",
+    )
+
+    val scoreColor = when (animatedScore) {
+        in 0..4 -> Color(0xFFE53935)
+        in 5..7 -> Color(0xFFFFA000)
+        else -> Color(0xFF4CAF50)
+    }
+
     Card(
-        modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .drawWithContent {
+                graphicsLayer.record {
+                    this@drawWithContent.drawContent()
+                }
+                drawContent()
+            },
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = Color(0xFF1E1E1E)
         ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Roast Card",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-
-                Text(
-                    text = result.score,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 24.sp,
-                )
-            }
-
-            Box(
+            Text(
+                text = parsed.code,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 6,
+                overflow = TextOverflow.Ellipsis,
+                color = Color(0xFFD4D4D4),
+                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF1E1E1E))
+                    .background(Color(0xFF2D2D2D))
                     .padding(12.dp),
-            ) {
-                Text(
-                    text = result.code,
-                    color = Color(0xFFD4D4D4),
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-
-            Text(
-                text = "🌶️ Roast:",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error,
-            )
-            Text(
-                text = result.roast,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
             )
 
-            if (result.fix.isNotBlank()) {
-                Text(
-                    text = "🛠️ Kotlin Fix:",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF2D3748))
-                        .padding(12.dp),
+            if (parsed.isParsed) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = result.fix,
-                        color = Color(0xFF81E6D9),
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
+                        text = parsed.roast,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f).padding(end = 12.dp),
                     )
+
+                    if (parsed.score != null) {
+                        Text(
+                            text = "$animatedScore/10",
+                            fontSize = 44.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = scoreColor,
+                        )
+                    }
                 }
+
+                if (parsed.fix.isNotBlank()) {
+                    Text(
+                        text = "Fix:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFF81E6D9),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF2D3748))
+                            .padding(12.dp),
+                    ) {
+                        Text(
+                            text = parsed.fix,
+                            fontFamily = FontFamily.Monospace,
+                            color = Color(0xFF81E6D9),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = parsed.rawText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White,
+                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Button(
-                onClick = onShare,
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Text("Share Roast 🚀")
-            }
+            Text(
+                text = "Roasted by my own AI app · #31DaysOfAndroidAI",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.Gray,
+            )
         }
     }
 }
