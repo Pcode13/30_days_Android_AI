@@ -41,7 +41,7 @@ fun modelFor(style: Style): GenerativeModel {
     }
     return Firebase.ai(backend = GenerativeBackend.googleAI())
         .generativeModel(
-            modelName = "gemini-1.5-flash",
+            modelName = "gemini-3.5-flash-lite",
             systemInstruction = instruction?.let { text -> content { text(text) } },
         )
 }
