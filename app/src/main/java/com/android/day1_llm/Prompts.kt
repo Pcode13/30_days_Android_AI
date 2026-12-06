@@ -45,3 +45,10 @@ fun modelFor(style: Style): GenerativeModel {
             systemInstruction = instruction?.let { text -> content { text(text) } },
         )
 }
+
+val sampleVictim = """
+    fun loadUsers() {
+        Thread.sleep(5000) // wait for the API
+        textView.text = users!!.toString()
+    }
+""".trimIndent()
