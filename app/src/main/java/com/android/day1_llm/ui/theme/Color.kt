@@ -2,26 +2,24 @@ package com.android.day1_llm.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Notebook Palette (Light)
-val NotebookBackground = Color(0xFFFBF7EE)
-val NotebookSurface = Color(0xFFF4EFE4)
-val NotebookSurfaceVariant = Color(0xFFECE5D5)
-val NotebookText = Color(0xFF073042)
-val NotebookTextSecondary = Color(0xFF4A606A)
-val NotebookPrimary = Color(0xFF157447)
-val NotebookOnPrimary = Color(0xFFFFFFFF)
-val NotebookAccent = Color(0xFF2747D4)
-val NotebookWarning = Color(0xFFB3541E)
-val NotebookBorder = Color(0xFFD3C8B4)
+// Dark Quiz Show Palette
+val CrorepatiDarkBackground = Color(0xFF0B1D3A)
+val CrorepatiDarkSurface = Color(0xFF13294B)
+val CrorepatiDarkSurfaceVariant = Color(0xFF1C3A66)
+val CrorepatiDarkText = Color(0xFFFFFFFF)
+val CrorepatiDarkTextSecondary = Color(0xFF90A4AE)
 
-// Notebook Palette (Dark)
-val DarkNotebookBackground = Color(0xFF0D1C24)
-val DarkNotebookSurface = Color(0xFF152631)
-val DarkNotebookSurfaceVariant = Color(0xFF1E3341)
-val DarkNotebookText = Color(0xFFE2ECE9)
-val DarkNotebookTextSecondary = Color(0xFF90A4AE)
-val DarkNotebookPrimary = Color(0xFF34D399)
-val DarkNotebookOnPrimary = Color(0xFF073042)
-val DarkNotebookAccent = Color(0xFF60A5FA)
-val DarkNotebookWarning = Color(0xFFFB923C)
-val DarkNotebookBorder = Color(0xFF2B4455)
+// Light Quiz Show Palette
+val CrorepatiLightBackground = Color(0xFFF0F4F8)
+val CrorepatiLightSurface = Color(0xFFFFFFFF)
+val CrorepatiLightSurfaceVariant = Color(0xFFE2E8F0)
+val CrorepatiLightText = Color(0xFF0B1D3A)
+val CrorepatiLightTextSecondary = Color(0xFF475569)
+
+// Common Accent Colors
+val CrorepatiGold = Color(0xFFF2C14E)
+val CrorepatiGoldDark = Color(0xFFD99B00)
+val CrorepatiCorrect = Color(0xFF2E9E62)
+val CrorepatiWrong = Color(0xFFD9534F)
+val CrorepatiBorder = Color(0xFF2A4B7C)
+val CrorepatiLightBorder = Color(0xFFCBD5E1)

@@ -1,6 +1,5 @@
 package com.android.day1_llm.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -14,57 +13,52 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = DarkNotebookPrimary,
-    onPrimary = DarkNotebookOnPrimary,
-    primaryContainer = DarkNotebookPrimary.copy(alpha = 0.2f),
-    onPrimaryContainer = DarkNotebookPrimary,
-    secondary = DarkNotebookAccent,
-    onSecondary = DarkNotebookOnPrimary,
-    secondaryContainer = DarkNotebookAccent.copy(alpha = 0.2f),
-    onSecondaryContainer = DarkNotebookAccent,
-    tertiary = DarkNotebookWarning,
-    onTertiary = DarkNotebookOnPrimary,
-    background = DarkNotebookBackground,
-    onBackground = DarkNotebookText,
-    surface = DarkNotebookSurface,
-    onSurface = DarkNotebookText,
-    surfaceVariant = DarkNotebookSurfaceVariant,
-    onSurfaceVariant = DarkNotebookTextSecondary,
-    outline = DarkNotebookBorder,
-    outlineVariant = DarkNotebookBorder.copy(alpha = 0.5f)
+    primary = CrorepatiGold,
+    onPrimary = CrorepatiDarkBackground,
+    primaryContainer = CrorepatiGold.copy(alpha = 0.2f),
+    onPrimaryContainer = CrorepatiGold,
+    secondary = CrorepatiGold,
+    onSecondary = CrorepatiDarkBackground,
+    background = CrorepatiDarkBackground,
+    onBackground = CrorepatiDarkText,
+    surface = CrorepatiDarkSurface,
+    onSurface = CrorepatiDarkText,
+    surfaceVariant = CrorepatiDarkSurfaceVariant,
+    onSurfaceVariant = CrorepatiDarkTextSecondary,
+    outline = CrorepatiBorder,
+    outlineVariant = CrorepatiBorder.copy(alpha = 0.5f)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = NotebookPrimary,
-    onPrimary = NotebookOnPrimary,
-    primaryContainer = NotebookPrimary.copy(alpha = 0.12f),
-    onPrimaryContainer = NotebookPrimary,
-    secondary = NotebookAccent,
+    primary = CrorepatiGoldDark,
+    onPrimary = Color.White,
+    primaryContainer = CrorepatiGoldDark.copy(alpha = 0.15f),
+    onPrimaryContainer = CrorepatiGoldDark,
+    secondary = CrorepatiGoldDark,
     onSecondary = Color.White,
-    secondaryContainer = NotebookAccent.copy(alpha = 0.12f),
-    onSecondaryContainer = NotebookAccent,
-    tertiary = NotebookWarning,
-    onTertiary = Color.White,
-    background = NotebookBackground,
-    onBackground = NotebookText,
-    surface = NotebookSurface,
-    onSurface = NotebookText,
-    surfaceVariant = NotebookSurfaceVariant,
-    onSurfaceVariant = NotebookTextSecondary,
-    outline = NotebookBorder,
-    outlineVariant = NotebookBorder.copy(alpha = 0.5f)
+    background = CrorepatiLightBackground,
+    onBackground = CrorepatiLightText,
+    surface = CrorepatiLightSurface,
+    onSurface = CrorepatiLightText,
+    surfaceVariant = CrorepatiLightSurfaceVariant,
+    onSurfaceVariant = CrorepatiLightTextSecondary,
+    outline = CrorepatiLightBorder,
+    outlineVariant = CrorepatiLightBorder.copy(alpha = 0.5f)
 )
 
-val ColorScheme.warning: Color
-    @Composable get() = if (isSystemInDarkTheme()) DarkNotebookWarning else NotebookWarning
+val ColorScheme.gold: Color
+    @Composable get() = if (isSystemInDarkTheme()) CrorepatiGold else CrorepatiGoldDark
 
-val ColorScheme.accent: Color
-    @Composable get() = if (isSystemInDarkTheme()) DarkNotebookAccent else NotebookAccent
+val ColorScheme.correct: Color
+    @Composable get() = CrorepatiCorrect
+
+val ColorScheme.wrong: Color
+    @Composable get() = CrorepatiWrong
 
 @Composable
 fun Day1_LLMTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // Disable dynamic color to maintain notebook identity
+    dynamicColor: Boolean = false, // Disable dynamic color to maintain TV quiz identity
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
